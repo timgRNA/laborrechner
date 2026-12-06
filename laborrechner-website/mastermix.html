@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCR-Mastermix berechnen – mit Pipettierreserve</title>
+<meta name="description" content="PCR-Mastermix für beliebig viele Reaktionen berechnen, inklusive Pipettierreserve und Pipettierschema.">
+<link rel="canonical" href="https://DEINNAME.github.io/laborrechner/mastermix.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, präzise, hilfsbereit wie eine gute Betreuerin im Praktikum
+   IDEA: das Laborjournal an der Bench – Eingabe links, Ergebnis groß rechts, Rechenweg darunter
+   PICTURE: der Rechner selbst; das Ergebnis als großes blaues Feld
+   COLOUR and TYPE: Weiß, Tinte #0f1b2d, Nitrilhandschuh-Blau als Hauptfarbe, Orange wie ein Tube-Deckel als Akzent; Instrument Sans
+   LAYOUT: blaues Kopfband mit Rechner-Reitern, darunter zwei Spalten, auf dem Handy gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1520);--ink:light-dark(#0f1b2d,#e8eef7);--mut:light-dark(#566275,#9babbf);--line:light-dark(#dfe5ee,#253347);--panel:light-dark(#f5f7fb,#121c2b);--blue:light-dark(#2457c5,#6f9cff);--head:light-dark(#2457c5,#14264a);--res:light-dark(#2457c5,#1b3363);--cap:#ff7a1a;--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-start="mastermix">
+
+<style>
+.top{background:var(--head);color:#fff;padding-bottom:0}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+.top p{margin:8px 0 22px;max-width:62ch;opacity:.88}
+.tabs{display:flex;gap:4px;padding-bottom:0;scrollbar-width:none}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8;min-height:44px}
+.tabs a:hover{opacity:1;background:rgba(255,255,255,.1)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a:focus-visible{outline:3px solid var(--cap);outline-offset:-3px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Laborrechner</h1>
+    <p>Die fünf Rechnungen, die man an der Laborbank ständig braucht, jeweils mit Rechenweg und Erklärung.</p>
+    <nav class="tabs scroll" aria-label="Rechner">
+      <a href="verduennung.html">Verdünnung</a>
+      <a href="molaritaet.html">Molarität</a>
+      <a href="mastermix.html">PCR-Mastermix</a>
+      <a href="zellzahl.html">Zellzahl &amp; Aussaat</a>
+      <a href="nukleinsaeure.html">DNA / RNA</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.calc{display:none}.calc.on{display:block}
+.calc h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.lead{color:var(--mut);margin:0 0 24px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;gap:14px}
+.row{display:grid;gap:6px}
+.row>span{font-weight:600;font-size:15px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--cap);outline-offset:1px;border-color:transparent}
+.q4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.res{background:var(--res);color:#fff;border-radius:18px;padding:clamp(20px,3vw,32px)}
+.res .k{font-size:15px;opacity:.85}
+.res .big{font-size:clamp(34px,6vw,56px);font-weight:700;line-height:1.05;margin:4px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .sub{font-size:17px}
+.res .err{background:#fff;color:#b42318;border-radius:10px;padding:8px 12px;font-weight:600;margin-top:10px}
+.steps{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.steps h3{font-size:16px;margin-bottom:8px}
+.steps ol{margin:0;padding-left:22px}.steps li{margin:4px 0}
+.mono{font-variant-numeric:tabular-nums}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details p{margin:8px 0;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.sec{margin-top:36px;padding-top:28px;border-top:2px solid var(--line)}
+.sec h3{font-size:22px;margin-bottom:6px}
+button{font:inherit;font-weight:600;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+button.x{min-width:44px;padding:0;color:var(--mut)}
+.comp input{min-height:42px;padding:8px 10px}
+.comp td{padding:6px 4px;border:0}
+.comp .chk{width:22px;height:22px;min-height:0}
+.hint{font-size:14px;color:var(--mut)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills button{font-size:14px;min-height:36px;padding:4px 10px;font-weight:500}
+</style>
+<main class="band"><div class="wrap">
+
+<section class="calc" id="verduennung">
+  <h2>Verdünnung berechnen</h2>
+  <p class="lead">Wie viel Stammlösung brauchst du, um eine bestimmte Konzentration und ein bestimmtes Volumen zu erhalten?</p>
+  <div class="grid">
+    <div class="fields">
+      <label class="row"><span>Konzentration der Stammlösung (C₁)</span><input id="v_c1" inputmode="decimal" value="1"></label>
+      <label class="row"><span>Gewünschte Endkonzentration (C₂)</span><input id="v_c2" inputmode="decimal" value="0,05"></label>
+      <label class="row"><span>Einheit der Konzentration (für beide gleich)</span>
+        <select id="v_u"><option>M</option><option>mM</option><option>µM</option><option>nM</option><option>mg/ml</option><option>µg/ml</option><option>ng/µl</option><option>%</option><option>×</option></select></label>
+      <div class="row"><span>Gewünschtes Endvolumen (V₂)</span>
+        <div class="pair"><input id="v_v2" inputmode="decimal" value="50" aria-label="Endvolumen"><select id="v_vu" aria-label="Volumeneinheit"><option>ml</option><option>µl</option><option>l</option></select></div></div>
+    </div>
+    <div>
+      <div class="res" aria-live="polite"><div class="k">Stammlösung pipettieren (V₁)</div><div class="big" id="v_out">–</div><div class="sub" id="v_sub"></div></div>
+      <div class="steps"><h3>Rechenweg</h3><ol id="v_steps"></ol></div>
+    </div>
+  </div>
+  <details><summary>So funktioniert die Formel</summary>
+    <p>Bei einer Verdünnung bleibt die Stoffmenge gleich, nur das Volumen wächst. Deshalb gilt <b>C₁ · V₁ = C₂ · V₂</b>. Umgestellt nach dem gesuchten Volumen der Stammlösung: <b>V₁ = C₂ · V₂ / C₁</b>.</p>
+    <p><b>Beispiel:</b> Du hast 1 M NaCl und brauchst 50 ml einer 50 mM Lösung. V₁ = 0,05 M · 50 ml / 1 M = 2,5 ml. Also 2,5 ml Stammlösung mit 47,5 ml Wasser auffüllen.</p>
+  </details>
+
+  <div class="sec">
+    <h3>Verdünnungsreihe</h3>
+    <p class="lead">Für Standardkurven, Keimzahlbestimmung oder Titrationen: jedes Röhrchen um denselben Faktor verdünnt.</p>
+    <div class="grid">
+      <div class="fields">
+        <label class="row"><span>Startkonzentration (beliebige Einheit)</span><input id="r_c" inputmode="decimal" value="1000"></label>
+        <label class="row"><span>Verdünnungsfaktor pro Schritt</span><input id="r_f" inputmode="decimal" value="10"></label>
+        <label class="row"><span>Anzahl Röhrchen</span><input id="r_n" inputmode="numeric" value="6"></label>
+        <label class="row"><span>Endvolumen pro Röhrchen in µl</span><input id="r_v" inputmode="decimal" value="90"></label>
+      </div>
+      <div>
+        <div class="res"><div class="k">Pro Röhrchen</div><div class="big" id="r_out">–</div><div class="sub" id="r_sub"></div></div>
+        <div class="steps scroll"><table id="r_tab"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="calc" id="molaritaet">
+  <h2>Molarität und Einwaage</h2>
+  <p class="lead">Wie viel muss ich einwiegen? Oder umgekehrt: Welche Konzentration habe ich angesetzt?</p>
+  <div class="grid">
+    <div class="fields">
+      <label class="row"><span>Was möchtest du berechnen?</span>
+        <select id="m_mode"><option value="m">Einwaage (Masse)</option><option value="c">Konzentration</option></select></label>
+      <div class="row"><span>Häufige Substanzen</span><div class="pills" id="m_pre"></div></div>
+      <label class="row"><span>Molare Masse in g/mol</span><input id="m_mw" inputmode="decimal" value="58,44"></label>
+      <div class="row" id="m_crow"><span>Gewünschte Konzentration</span>
+        <div class="pair"><input id="m_c" inputmode="decimal" value="150" aria-label="Konzentration"><select id="m_cu" aria-label="Konzentrationseinheit"><option>M</option><option selected>mM</option><option>µM</option><option>nM</option></select></div></div>
+      <div class="row" id="m_mrow"><span>Eingewogene Masse</span>
+        <div class="pair"><input id="m_m" inputmode="decimal" value="4,383" aria-label="Masse"><select id="m_mu" aria-label="Masseneinheit"><option>g</option><option>mg</option><option>µg</option></select></div></div>
+      <div class="row"><span>Volumen</span>
+        <div class="pair"><input id="m_v" inputmode="decimal" value="500" aria-label="Volumen"><select id="m_vu" aria-label="Volumeneinheit"><option>ml</option><option>l</option><option>µl</option></select></div></div>
+    </div>
+    <div>
+      <div class="res" aria-live="polite"><div class="k" id="m_k">Einwaage</div><div class="big" id="m_out">–</div><div class="sub" id="m_sub"></div></div>
+      <div class="steps"><h3>Rechenweg</h3><ol id="m_steps"></ol></div>
+    </div>
+  </div>
+  <details><summary>So funktioniert die Formel</summary>
+    <p>Die Masse ergibt sich aus Konzentration, Volumen und molarer Masse: <b>m = c · V · M</b>. Wichtig ist, alles in Grundeinheiten umzurechnen: c in mol/l, V in l, M in g/mol, dann kommt m in g heraus.</p>
+    <p><b>Beispiel:</b> 500 ml einer 150 mM NaCl-Lösung: m = 0,15 mol/l · 0,5 l · 58,44 g/mol = 4,383 g. Bei Salzen mit Kristallwasser (z. B. MgCl₂ · 6 H₂O) die molare Masse inklusive Wasser verwenden, wie sie auf der Flasche steht.</p>
+  </details>
+</section>
+
+<section class="calc" id="mastermix">
+  <h2>PCR-Mastermix</h2>
+  <p class="lead">Komponenten pro Reaktion eintragen und für alle Proben plus Pipettierreserve hochrechnen.</p>
+  <div class="grid">
+    <div class="fields">
+      <label class="row"><span>Anzahl Reaktionen (inklusive Kontrollen)</span><input id="x_n" inputmode="numeric" value="12"></label>
+      <label class="row"><span>Pipettierreserve in %</span><input id="x_r" inputmode="decimal" value="10"></label>
+      <div class="row"><span>Komponenten pro Reaktion</span>
+        <div class="scroll"><table class="comp"><thead><tr><th>Name</th><th>µl</th><th title="Kommt in den Mix">Mix</th><th></th></tr></thead><tbody id="x_rows"></tbody></table></div>
+        <div><button id="x_add" type="button">+ Komponente</button></div>
+        <span class="hint">Ohne Häkchen bei „Mix“ wird die Komponente einzeln in jede Reaktion pipettiert, typischerweise das Template.</span>
+      </div>
+    </div>
+    <div>
+      <div class="res" aria-live="polite"><div class="k">Mastermix gesamt</div><div class="big" id="x_out">–</div><div class="sub" id="x_sub"></div></div>
+      <div class="steps scroll"><table id="x_tab"></table></div>
+      <div class="steps"><h3>Rechenweg</h3><ol id="x_steps"></ol></div>
+    </div>
+  </div>
+  <details><summary>Warum eine Pipettierreserve?</summary>
+    <p>Beim Pipettieren bleibt immer etwas an Spitzen und Gefäßwand hängen. Rechnest du exakt für 12 Reaktionen, reicht der Mix am Ende oft nur für 11. Üblich sind 10 % Reserve oder eine zusätzliche Reaktion pro 10 Proben.</p>
+    <p><b>Beispiel:</b> 12 Reaktionen mit 10 % Reserve ergeben einen Faktor von 13,2. Bei 12,5 µl 2× Mastermix pro Reaktion kommen 165 µl in den Mix.</p>
+  </details>
+</section>
+
+<section class="calc" id="zellzahl">
+  <h2>Zellzahl und Aussaat</h2>
+  <p class="lead">Zellkonzentration aus der Neubauer-Zählkammer bestimmen und berechnen, wie viel Zellsuspension du aussäen musst.</p>
+  <div class="grid">
+    <div class="fields">
+      <div class="row"><span>Lebende Zellen in den 4 Großquadraten</span>
+        <div class="q4"><input id="z_1" inputmode="numeric" value="52" aria-label="Quadrat 1"><input id="z_2" inputmode="numeric" value="48" aria-label="Quadrat 2"><input id="z_3" inputmode="numeric" value="55" aria-label="Quadrat 3"><input id="z_4" inputmode="numeric" value="45" aria-label="Quadrat 4"></div></div>
+      <label class="row"><span>Tote (blau gefärbte) Zellen, alle 4 Quadrate zusammen</span><input id="z_d" inputmode="numeric" value="8"></label>
+      <label class="row"><span>Verdünnungsfaktor (z. B. 2 bei 1:1 mit Trypanblau)</span><input id="z_df" inputmode="decimal" value="2"></label>
+      <label class="row"><span>Zellen pro Well</span><input id="z_cpw" inputmode="decimal" value="200000"></label>
+      <label class="row"><span>Anzahl Wells</span><input id="z_w" inputmode="numeric" value="6"></label>
+      <label class="row"><span>Volumen pro Well in ml</span><input id="z_vpw" inputmode="decimal" value="2"></label>
+      <label class="row"><span>Reserve in %</span><input id="z_r" inputmode="decimal" value="10"></label>
+    </div>
+    <div>
+      <div class="res" aria-live="polite"><div class="k">Lebende Zellen pro ml</div><div class="big" id="z_out">–</div><div class="sub" id="z_sub"></div></div>
+      <div class="steps"><h3>Rechenweg</h3><ol id="z_steps"></ol></div>
+    </div>
+  </div>
+  <details><summary>So funktioniert die Neubauer-Kammer</summary>
+    <p>Ein Großquadrat der Neubauer-Kammer hat 1 mm × 1 mm Fläche und 0,1 mm Tiefe, also 0,1 µl = 10⁻⁴ ml Volumen. Daher gilt: <b>Zellen/ml = Mittelwert pro Großquadrat · Verdünnungsfaktor · 10⁴</b>.</p>
+    <p><b>Beispiel:</b> Im Mittel 50 Zellen, 1:1 mit Trypanblau verdünnt: 50 · 2 · 10⁴ = 1 · 10⁶ Zellen/ml. Die Viabilität ist der Anteil lebender an allen gezählten Zellen.</p>
+  </details>
+</section>
+
+<section class="calc" id="nukleinsaeure">
+  <h2>DNA- und RNA-Konzentration</h2>
+  <p class="lead">Konzentration aus der Absorption bei 260 nm berechnen, Reinheit prüfen und zwischen ng und pmol umrechnen.</p>
+  <div class="grid">
+    <div class="fields">
+      <label class="row"><span>Art der Nukleinsäure</span>
+        <select id="a_t"><option value="ds">dsDNA (doppelsträngig)</option><option value="ss">ssDNA / Oligo</option><option value="rna">RNA</option></select></label>
+      <label class="row"><span>A260</span><input id="a_260" inputmode="decimal" value="0,45"></label>
+      <label class="row"><span>A280 (optional, für die Reinheit)</span><input id="a_280" inputmode="decimal" value="0,25"></label>
+      <label class="row"><span>Verdünnungsfaktor der Messung</span><input id="a_df" inputmode="decimal" value="10"></label>
+      <label class="row"><span>Länge in bp bzw. nt (für pmol)</span><input id="a_len" inputmode="numeric" value="3000"></label>
+      <label class="row"><span>Masse in ng (für die Umrechnung in pmol)</span><input id="a_ng" inputmode="decimal" value="100"></label>
+    </div>
+    <div>
+      <div class="res" aria-live="polite"><div class="k">Konzentration</div><div class="big" id="a_out">–</div><div class="sub" id="a_sub"></div></div>
+      <div class="steps"><h3>Rechenweg</h3><ol id="a_steps"></ol></div>
+    </div>
+  </div>
+  <details><summary>So funktioniert die Formel</summary>
+    <p>Eine A260 von 1 entspricht etwa 50 ng/µl dsDNA, 33 ng/µl ssDNA oder 40 ng/µl RNA (bei 1 cm Schichtdicke). Daher: <b>c = A260 · Faktor · Verdünnung</b>. Das Verhältnis A260/A280 sollte bei reiner DNA bei etwa 1,8 und bei RNA bei etwa 2,0 liegen. Deutlich niedrigere Werte deuten auf Protein- oder Phenolreste hin.</p>
+    <p>Die molare Masse wird genähert als dsDNA: bp · 617,96 + 36,04, ssDNA: nt · 308,97 + 18,02, RNA: nt · 320,5 + 159,0 g/mol. Für Oligos mit bekannter Sequenz ist die Angabe des Herstellers genauer.</p>
+  </details>
+</section>
+
+<p class="hint" style="margin-top:40px">Prototyp: Ergebnisse bitte vor dem Pipettieren kurz gegenprüfen. Deine Eingaben werden nur in diesem Browser gespeichert.</p>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat(String($(id).value).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const ok=(...a)=>a.every(x=>isFinite(x));
+const fmt=(x,s=4)=>isFinite(x)?Number(x.toPrecision(s)).toLocaleString('de-DE',{maximumFractionDigits:12}):'–';
+const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+const sci=x=>{if(!isFinite(x)||x===0)return fmt(x);const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return fmt(x);let m=Number((x/10**e).toPrecision(3));return fmt(m,3)+' · 10'+String(e).split('').map(c=>SUP[c]).join('')};
+const vol=L=>{const a=Math.abs(L);return a>=1?fmt(L)+' l':a>=1e-3?fmt(L*1e3)+' ml':fmt(L*1e6)+' µl'};
+const mass=g=>{const a=Math.abs(g);return a>=1?fmt(g)+' g':a>=1e-3?fmt(g*1e3)+' mg':a>=1e-6?fmt(g*1e6)+' µg':fmt(g*1e9)+' ng'};
+const conc=c=>{const a=Math.abs(c);return a>=1?fmt(c)+' M':a>=1e-3?fmt(c*1e3)+' mM':a>=1e-6?fmt(c*1e6)+' µM':fmt(c*1e9)+' nM'};
+const VU={l:1,ml:1e-3,'µl':1e-6},CU={M:1,mM:1e-3,'µM':1e-6,nM:1e-9},MU={g:1,mg:1e-3,'µg':1e-6};
+const steps=(id,a)=>{$(id).innerHTML=a.map(s=>`<li class="mono">${s}</li>`).join('')};
+const err=(id,msg)=>{$(id).innerHTML=`<div class="err">${msg}</div>`};
+const store={get(k){try{return localStorage.getItem('lr_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('lr_'+k,v)}catch(e){}}};
+
+function verd(){
+  const c1=num('v_c1'),c2=num('v_c2'),v2=num('v_v2'),u=$('v_u').value,vu=$('v_vu').value;
+  if(!ok(c1,c2,v2)||c1<=0){ $('v_out').textContent='–';err('v_sub','Bitte alle Felder mit Zahlen füllen.');steps('v_steps',[]);return}
+  if(c2>c1){$('v_out').textContent='–';err('v_sub','Die Endkonzentration ist höher als die Stammlösung. Verdünnen geht nur nach unten.');steps('v_steps',[]);return}
+  const V2=v2*VU[vu],V1=c2*V2/c1;
+  $('v_out').textContent=vol(V1);
+  $('v_sub').textContent=`+ ${vol(V2-V1)} Lösungsmittel, ergibt ${vol(V2)} · Verdünnung 1:${fmt(c1/c2)}`;
+  steps('v_steps',[`V₁ = C₂ · V₂ / C₁`,`V₁ = ${fmt(c2)} ${u} · ${fmt(v2)} ${vu} / ${fmt(c1)} ${u}`,`V₁ = ${vol(V1)}`,`Lösungsmittel = V₂ − V₁ = ${vol(V2)} − ${vol(V1)} = ${vol(V2-V1)}`]);
+}
+function reihe(){
+  const c=num('r_c'),f=num('r_f'),n=Math.min(30,Math.round(num('r_n'))),v=num('r_v');
+  if(!ok(c,f,n,v)||f<=1||n<1){$('r_out').textContent='–';err('r_sub','Faktor muss größer als 1 sein, mindestens 1 Röhrchen.');$('r_tab').innerHTML='';return}
+  const t=v/(f-1);
+  $('r_out').textContent=`${fmt(v)} + ${fmt(t)} µl`;
+  $('r_sub').textContent=`${fmt(v)} µl Lösungsmittel vorlegen, ${fmt(t)} µl aus dem vorherigen Röhrchen übertragen und mischen. Aus dem letzten ${fmt(t)} µl verwerfen.`;
+  let rows='';for(let i=1;i<=n;i++)rows+=`<tr><td>Röhrchen ${i}</td><td class="n">1:${fmt(f**i)}</td><td class="n">${sci(c/f**i)}</td></tr>`;
+  $('r_tab').innerHTML=`<thead><tr><th>Röhrchen</th><th class="n">Verdünnung</th><th class="n">Konzentration</th></tr></thead><tbody><tr><td>Stamm</td><td class="n">1:1</td><td class="n">${sci(c)}</td></tr>${rows}</tbody>`;
+}
+
+const PRE=[['NaCl',58.44],['KCl',74.55],['Tris',121.14],['Glucose',180.16],['EDTA-Na₂ · 2 H₂O',372.24],['MgCl₂ · 6 H₂O',203.3],['SDS',288.38]];
+$('m_pre').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+$('m_pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('m_mw').value=String(PRE[b.dataset.i][1]).replace('.',',');save();molar()});
+function molar(){
+  const mode=$('m_mode').value,mw=num('m_mw'),v=num('m_v')*VU[$('m_vu').value];
+  $('m_crow').hidden=mode!=='m';$('m_mrow').hidden=mode!=='c';
+  if(mode==='m'){
+    const c=num('m_c')*CU[$('m_cu').value];$('m_k').textContent='Einwaage';
+    if(!ok(mw,c,v)){$('m_out').textContent='–';err('m_sub','Bitte alle Felder mit Zahlen füllen.');steps('m_steps',[]);return}
+    const m=c*v*mw;$('m_out').textContent=mass(m);
+    $('m_sub').textContent=`einwiegen und auf ${vol(v)} auffüllen`;
+    steps('m_steps',[`m = c · V · M`,`c = ${fmt(c)} mol/l, V = ${fmt(v)} l, M = ${fmt(mw)} g/mol`,`m = ${fmt(c)} · ${fmt(v)} · ${fmt(mw)} g = ${mass(m)}`]);
+  }else{
+    const m=num('m_m')*MU[$('m_mu').value];$('m_k').textContent='Konzentration';
+    if(!ok(mw,m,v)||mw<=0||v<=0){$('m_out').textContent='–';err('m_sub','Bitte alle Felder mit Zahlen füllen.');steps('m_steps',[]);return}
+    const c=m/(mw*v);$('m_out').textContent=conc(c);
+    $('m_sub').textContent=`entspricht ${fmt(m/v/1000)} mg/ml`;
+    steps('m_steps',[`c = m / (M · V)`,`m = ${fmt(m)} g, M = ${fmt(mw)} g/mol, V = ${fmt(v)} l`,`c = ${fmt(m)} / (${fmt(mw)} · ${fmt(v)}) mol/l = ${conc(c)}`]);
+  }
+}
+
+let comps=[{n:'2× PCR-Mastermix',v:12.5,m:1},{n:'Primer forward (10 µM)',v:1,m:1},{n:'Primer reverse (10 µM)',v:1,m:1},{n:'Nukleasefreies Wasser',v:8.5,m:1},{n:'Template-DNA',v:2,m:0}];
+try{const s=JSON.parse(store.get('comps'));if(Array.isArray(s)&&s.length)comps=s}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawComps(){
+  $('x_rows').innerHTML=comps.map((c,i)=>`<tr><td><input data-i="${i}" data-k="n" value="${esc(c.n)}" aria-label="Name"></td><td style="width:88px"><input data-i="${i}" data-k="v" inputmode="decimal" value="${String(c.v).replace('.',',')}" aria-label="µl pro Reaktion"></td><td style="width:48px;text-align:center"><input class="chk" type="checkbox" data-i="${i}" data-k="m" ${c.m?'checked':''} aria-label="In den Mix"></td><td style="width:48px"><button class="x" type="button" data-del="${i}" aria-label="Entfernen">✕</button></td></tr>`).join('');
+}
+$('x_rows').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!comps[i])return;
+  if(k==='n')comps[i].n=t.value;else if(k==='v')comps[i].v=parseFloat(t.value.replace(',','.'))||0;else comps[i].m=t.checked?1:0;
+  store.set('comps',JSON.stringify(comps));mix()});
+$('x_rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;comps.splice(+b.dataset.del,1);store.set('comps',JSON.stringify(comps));drawComps();mix()});
+$('x_add').addEventListener('click',()=>{comps.push({n:'Neue Komponente',v:1,m:1});store.set('comps',JSON.stringify(comps));drawComps();mix()});
+function mix(){
+  const n=Math.round(num('x_n')),r=num('x_r');
+  if(!ok(n,r)||n<1){$('x_out').textContent='–';err('x_sub','Bitte Anzahl der Reaktionen angeben.');$('x_tab').innerHTML='';steps('x_steps',[]);return}
+  const k=n*(1+r/100),inMix=comps.filter(c=>c.m),sep=comps.filter(c=>!c.m);
+  const per=inMix.reduce((s,c)=>s+c.v,0),tot=comps.reduce((s,c)=>s+c.v,0);
+  $('x_out').textContent=fmt(per*k)+' µl';
+  $('x_sub').textContent=`Je Reaktion ${fmt(per)} µl Mix verteilen`+(sep.length?`, dann ${sep.map(c=>fmt(c.v)+' µl '+c.n).join(', ')} einzeln zugeben`:'')+`. Reaktionsvolumen: ${fmt(tot)} µl.`;
+  $('x_tab').innerHTML=`<thead><tr><th>Komponente</th><th class="n">pro Reaktion</th><th class="n">für den Mix</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${esc(c.n)}</td><td class="n">${fmt(c.v)} µl</td><td class="n">${c.m?fmt(c.v*k)+' µl':'einzeln'}</td></tr>`).join('')}<tr><td><b>Summe Mix</b></td><td class="n"><b>${fmt(per)} µl</b></td><td class="n"><b>${fmt(per*k)} µl</b></td></tr></tbody>`;
+  steps('x_steps',[`Faktor = Reaktionen · (1 + Reserve) = ${n} · ${fmt(1+r/100)} = ${fmt(k)}`,`Menge im Mix = Volumen pro Reaktion · ${fmt(k)}`]);
+  $('x_sub').textContent=$('x_sub').textContent;
+}
+
+function zell(){
+  const q=['z_1','z_2','z_3','z_4'].map(num).filter(isFinite),df=num('z_df'),d=num('z_d');
+  if(!q.length||!ok(df)){$('z_out').textContent='–';err('z_sub','Bitte gezählte Zellen und Verdünnungsfaktor angeben.');steps('z_steps',[]);return}
+  const sum=q.reduce((a,b)=>a+b,0),mean=sum/q.length,c=mean*df*1e4;
+  const via=isFinite(d)&&sum+d*(q.length/4)>0?sum/(sum+d*(q.length/4))*100:NaN;
+  $('z_out').textContent=sci(c);
+  const cpw=num('z_cpw'),w=Math.round(num('z_w')),vpw=num('z_vpw'),r=num('z_r');
+  let sub=isFinite(via)?`Viabilität ${fmt(via,3)} %`:'';const st=[`Mittelwert = ${fmt(sum)} / ${q.length} = ${fmt(mean)} Zellen pro Großquadrat`,`Zellen/ml = ${fmt(mean)} · ${fmt(df)} · 10⁴ = ${sci(c)}`];
+  if(isFinite(via))st.push(`Viabilität = lebend / (lebend + tot) = ${fmt(sum)} / ${fmt(sum+d*(q.length/4))} = ${fmt(via,3)} %`);
+  if(ok(cpw,w,vpw,r)&&w>0&&c>0){
+    const f=1+r/100,cells=cpw*w*f,vt=vpw*w*f,vs=cells/c;
+    if(vs>vt){sub+=(sub?' · ':'')+'Zellsuspension zu dünn: Zellen erst abzentrifugieren und in weniger Medium aufnehmen.'}
+    else{sub+=(sub?' · ':'')+`Aussaat: ${vol(vs/1000)} Zellsuspension + ${vol((vt-vs)/1000)} Medium mischen, je ${fmt(vpw)} ml pro Well`;
+      st.push(`Benötigte Zellen = ${sci(cpw)} · ${w} Wells · ${fmt(f)} = ${sci(cells)}`,`Volumen Suspension = ${sci(cells)} / ${sci(c)} pro ml = ${vol(vs/1000)}`,`Medium = ${fmt(vt)} ml − ${vol(vs/1000)} = ${vol((vt-vs)/1000)}`)}
+  }
+  $('z_sub').textContent=sub;steps('z_steps',st);
+}
+
+function nuk(){
+  const t=$('a_t').value,a=num('a_260'),a2=num('a_280'),df=num('a_df'),L=num('a_len'),ng=num('a_ng');
+  const F={ds:50,ss:33,rna:40}[t],NAME={ds:'dsDNA',ss:'ssDNA',rna:'RNA'}[t];
+  if(!ok(a,df)){$('a_out').textContent='–';err('a_sub','Bitte A260 und Verdünnungsfaktor angeben.');steps('a_steps',[]);return}
+  const c=a*F*df;$('a_out').textContent=fmt(c)+' ng/µl';
+  const st=[`c = A260 · ${F} ng/µl (${NAME}) · Verdünnung`,`c = ${fmt(a)} · ${F} · ${fmt(df)} = ${fmt(c)} ng/µl`];let sub=[];
+  if(ok(a2)&&a2>0){const q=a/a2,goal=t==='rna'?2.0:1.8;sub.push(`A260/A280 = ${fmt(q,3)}`+(q<goal-0.15?' (mögliche Protein- oder Phenolverunreinigung)':q>goal+0.25?' (ungewöhnlich hoch, Messung prüfen)':' (sauber)'));st.push(`Reinheit = ${fmt(a)} / ${fmt(a2)} = ${fmt(q,3)}, Ziel etwa ${fmt(goal,2)}`)}
+  if(ok(L)&&L>0){const mw=t==='ds'?L*617.96+36.04:t==='ss'?L*308.97+18.02:L*320.5+159;
+    st.push(`Molare Masse = ${fmt(mw,6)} g/mol`);const nM=c*1e6/mw;sub.push(`entspricht ${fmt(nM)} nM`);st.push(`Molarität = ${fmt(c)} ng/µl · 10⁶ / ${fmt(mw,6)} = ${fmt(nM)} nM`);
+    if(ok(ng)){const p=ng*1000/mw;sub.push(`${fmt(ng)} ng = ${fmt(p)} pmol`);st.push(`pmol = ${fmt(ng)} ng · 1000 / ${fmt(mw,6)} = ${fmt(p)} pmol`)}}
+  $('a_sub').textContent=sub.join(' · ');steps('a_steps',st);
+}
+
+const CALC={verduennung:[verd,reihe],molaritaet:[molar],mastermix:[mix],zellzahl:[zell],nukleinsaeure:[nuk]};
+const ids=[...document.querySelectorAll('main input[id],main select[id]')].map(e=>e.id);
+ids.forEach(id=>{const v=store.get(id);if(v!==null)$(id).value=v});
+function save(){ids.forEach(id=>store.set(id,$(id).value))}
+document.querySelectorAll('.calc').forEach(s=>s.addEventListener('input',e=>{if(e.target.id)save();CALC[s.id].forEach(f=>f())}));
+document.querySelectorAll('.calc').forEach(s=>s.addEventListener('change',()=>CALC[s.id].forEach(f=>f())));
+function show(){const h=location.hash.slice(1),id=CALC[h]?h:(document.body.dataset.start||'verduennung');
+  document.querySelectorAll('.calc').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')===id+'.html')&&a.setAttribute('aria-current','page'));}
+window.addEventListener('hashchange',show);
+drawComps();Object.values(CALC).flat().forEach(f=>f());show();
+}
+</script>
+</body>
+</html>
