@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://timgrna.github.io/laborrechner/sitemap.xml
